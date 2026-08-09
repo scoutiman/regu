@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pendataan Regu Pramuka</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 650px;
+      background: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+      padding: 32px;
+      border: 1px solid var(--border);
+    }
+
+    .header { text-align: center; margin-bottom: 24px; }
+    .header h1 { font-size: 1.5rem; color: var(--text); font-weight: 700; margin-bottom: 6px; }
+    .header p { color: var(--text-muted); font-size: 0.875rem; }
+
+    .form-group { margin-bottom: 20px; }
+    label { display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 8px; color: #334155; }
+    
+    select {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+    select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); }
+
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      background: #f1f5f9;
+      padding: 16px;
+      border-radius: 12px;
+      margin: 20px 0;
+      text-align: center;
+    }
+    .counter-card { background: white; padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
+    .counter-card .num { font-size: 1.1rem; font-weight: 700; color: var(--primary); }
+    .counter-card .label { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+    .siswa-box {
+      max-height: 320px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      background: #fafafa;
+    }
+
+    .siswa-item {
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 4px;
+      background: white;
+      border: 1px solid #f1f5f9;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .siswa-item:hover { background: #f8fafc; }
+    .siswa-item input { margin-right: 12px; width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+    
+    .badge-kelas {
+      background-color: #e0e7ff;
+      color: var(--primary);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-right: 10px;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 10px;
+    }
+    .btn-submit:hover:not(:disabled) { background-color: var(--primary-hover); }
+    .btn-submit:disabled { background-color: #cbd5e1; cursor: not-allowed; }
+
+    .msg { font-size: 0.85rem; font-weight: 600; text-align: center; margin-top: 10px; }
+    .msg.error { color: var(--danger); }
+    .msg.success { color: var(--success); }
+    .loading-state { text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>Pendataan Regu Pramuka</h1>
+    <p>Pilih nama Anda sebagai Pinru, lalu tentukan 9 anggota regu.</p>
+  </div>
+
+  <div class="form-group">
+    <label for="selectPinru">Pilih Nama Pinru:</label>
+    <select id="selectPinru" onchange="loadSiswa()">
+      <option value="">-- Memuat Daftar Pinru... --</option>
+    </select>
+  </div>
+
+  <div id="sectionSiswa" style="display: none;">
+    <label id="headerGender">Daftar Siswa Tersedia:</label>
+    
+    <div id="siswaList" class="siswa-box"></div>
+
+    <div class="counter-grid">
+      <div class="counter-card">
+        <div class="num" id="totalCount">0 / 9</div>
+        <div class="label">Total Dipilih</div>
+      </div>
+      <div class="counter-card">
+        <div class="num" id="k7Count">0 / 4</div>
+        <div class="label">Kelas 7</div>
+      </div>
+      <div class="counter-card">
+        <div class="num" id="k8Count">0 / 4</div>
+        <div class="label">Kelas 8</div>
+      </div>
+      <div class="counter-card">
+        <div class="num" id="k9Count">0 / 4</div>
+        <div class="label">Kelas 9</div>
+      </div>
+    </div>
+
+    <div id="msg" class="msg"></div>
+    <button id="btnSubmit" class="btn-submit" onclick="submitData()" disabled>Submit Regu</button>
+  </div>
+</div>
+
+<script>
+  // Link Apps Script
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwhg1DDsBmjgqWStIhaeUnaTJQXJu3wz9fP5B-ra9nHyYNZUdaPuztQeJhady0k0WO/exec";
+
+  // Inisialisasi Ambil Daftar Pinru saat halaman dibuka
+  window.onload = function() {
+    fetch(`${APPS_SCRIPT_URL}?action=getPinru`)
+      .then(res => res.json())
+      .then(data => {
+        let select = document.getElementById('selectPinru');
+        select.innerHTML = '<option value="">-- Pilih Nama Pinru --</option>';
+        data.forEach(p => {
+          let opt = document.createElement('option');
+          opt.value = p.nama;
+          // Tampilan dropdown: [Kelas] Nama Pinru
+          opt.textContent = `[${p.kelas}] ${p.nama}`;
+          select.appendChild(opt);
+        });
+      })
+      .catch(err => {
+        alert("Gagal memuat daftar Pinru. Pastikan Google Apps Script sudah di-deploy dengan benar.");
+      });
+  };
+
+  function loadSiswa() {
+    let pinru = document.getElementById('selectPinru').value;
+    if (!pinru) {
+      document.getElementById('sectionSiswa').style.display = 'none';
+      return;
+    }
+
+    document.getElementById('sectionSiswa').style.display = 'block';
+    document.getElementById('siswaList').innerHTML = '<div class="loading-state">Memuat data siswa...</div>';
+    document.getElementById('msg').textContent = '';
+
+    fetch(`${APPS_SCRIPT_URL}?action=getSiswa&pinru=${encodeURIComponent(pinru)}`)
+      .then(res => res.json())
+      .then(res => {
+        let container = document.getElementById('siswaList');
+        container.innerHTML = '';
+
+        if (!res.success || res.data.length === 0) {
+          container.innerHTML = `<div class="loading-state">Tidak ada siswa ${res.genderPinru || ''} yang tersedia.</div>`;
+          validateSelection();
+          return;
+        }
+
+        document.getElementById('headerGender').textContent = `Daftar Siswa Tersedia (${res.genderPinru}):`;
+
+        res.data.forEach(s => {
+          let div = document.createElement('div');
+          div.className = 'siswa-item';
+          // Tampilan: [Kelas] Nama Siswa
+          let formattedValue = `[${s.kelas}] ${s.nama}`;
+          div.innerHTML = `
+            <input type="checkbox" value="${formattedValue}" data-tingkat="${s.tingkat}" id="chk_${s.nama.replace(/\s+/g, '')}" onchange="validateSelection()">
+            <label for="chk_${s.nama.replace(/\s+/g, '')}">
+              <span class="badge-kelas">${s.kelas}</span> ${s.nama}
+            </label>
+          `;
+          container.appendChild(div);
+        });
+
+        validateSelection();
+      });
+  }
+
+  function validateSelection() {
+    let checkboxes = document.querySelectorAll('#siswaList input[type="checkbox"]:checked');
+    let total = checkboxes.length;
+
+    let k7 = 0, k8 = 0, k9 = 0;
+    checkboxes.forEach(cb => {
+      let t = cb.getAttribute('data-tingkat');
+      if (t === '7') k7++;
+      if (t === '8') k8++;
+      if (t === '9') k9++;
+    });
+
+    document.getElementById('totalCount').textContent = `${total} / 9`;
+    document.getElementById('k7Count').textContent = `${k7} / 4`;
+    document.getElementById('k8Count').textContent = `${k8} / 4`;
+    document.getElementById('k9Count').textContent = `${k9} / 4`;
+
+    let btn = document.getElementById('btnSubmit');
+    let msg = document.getElementById('msg');
+
+    if (k7 > 4 || k8 > 4 || k9 > 4) {
+      msg.className = "msg error";
+      msg.textContent = "Maksimal 4 siswa di setiap tingkatan kelas!";
+      btn.disabled = true;
+    } else if (total === 9) {
+      msg.className = "msg success";
+      msg.textContent = "Kuota terpenuhi! Siap dikirim.";
+      btn.disabled = false;
+    } else {
+      msg.className = "msg error";
+      msg.textContent = `Pilih tepat 9 orang. (Saat ini: ${total})`;
+      btn.disabled = true;
+    }
+  }
+
+  function submitData() {
+    let pinru = document.getElementById('selectPinru').value;
+    let selected = [];
+    document.querySelectorAll('#siswaList input[type="checkbox"]:checked').forEach(cb => {
+      selected.push(cb.value);
+    });
+
+    let btn = document.getElementById('btnSubmit');
+    btn.disabled = true;
+    btn.textContent = "Mengirim...";
+
+    fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ pinru: pinru, anggota: selected })
+    })
+    .then(res => res.json())
+    .then(res => {
+      alert(res.message);
+      location.reload();
+    })
+    .catch(err => {
+      alert("Terjadi kesalahan saat menyimpan data.");
+      btn.disabled = false;
+      btn.textContent = "Submit Regu";
+    });
+  }
+</script>
+
+</body>
+</html>
