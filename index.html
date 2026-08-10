@@ -197,6 +197,7 @@
 
   let currentGenderPinru = ""; // Variabel global untuk menyimpan gender Pinru aktif
 
+// ✅ KODE BARU YANG SUDAH DIPERBAIKI:
 function loadSiswa() {
   let pinru = document.getElementById('selectPinru').value;
   if (!pinru) {
@@ -211,12 +212,54 @@ function loadSiswa() {
   fetch(`${APPS_SCRIPT_URL}?action=getSiswa&pinru=${encodeURIComponent(pinru)}`)
     .then(res => res.json())
     .then(res => {
-      // Sesuai respon backend
-      currentGenderPinru = res.genderPinru; // Simpan gender Pinru (Akhwat / Ikhwan)
-      
-      // ... (kode renderSiswa / pembuatan elemen tetap sama)
-      
+      let container = document.getElementById('siswaList');
+      container.innerHTML = ''; // Bersihkan teks "Memuat data siswa..."
+
+      currentGenderPinru = res.genderPinru || "Ikhwan"; 
+
+      // Membaca array siswa dari backend (bisa res.siswa atau res.data)
+      let daftarSiswa = res.siswa || res.data || [];
+
+      if (!Array.isArray(daftarSiswa) || daftarSiswa.length === 0) {
+        container.innerHTML = '<div class="loading-state">Tidak ada calon anggota tersedia.</div>';
+        validateSelection();
+        return;
+      }
+
+      // KODE UNTUK MENAMPILKAN CHECKBOX SISWA
+      daftarSiswa.forEach(s => {
+        let div = document.createElement('div');
+        div.className = 'siswa-item';
+
+        let checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = `[${s.kelas}] ${s.nama}`;
+        checkbox.setAttribute('data-tingkat', s.tingkat);
+        checkbox.id = `siswa_${s.nama.replace(/\s+/g, '_')}`;
+        checkbox.onchange = validateSelection;
+
+        let badge = document.createElement('span');
+        badge.className = 'badge-kelas';
+        badge.textContent = s.kelas;
+
+        let label = document.createElement('label');
+        label.htmlFor = checkbox.id;
+        label.style.margin = '0';
+        label.style.cursor = 'pointer';
+        label.textContent = s.nama;
+
+        div.appendChild(checkbox);
+        div.appendChild(badge);
+        div.appendChild(label);
+
+        container.appendChild(div);
+      });
+
       validateSelection();
+    })
+    .catch(err => {
+      console.error(err);
+      document.getElementById('siswaList').innerHTML = '<div class="loading-state" style="color:red;">Gagal memuat data siswa.</div>';
     });
 }
 
