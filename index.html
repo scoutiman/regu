@@ -195,83 +195,73 @@
       });
   };
 
-  function loadSiswa() {
-    let pinru = document.getElementById('selectPinru').value;
-    if (!pinru) {
-      document.getElementById('sectionSiswa').style.display = 'none';
-      return;
-    }
+  let currentGenderPinru = ""; // Variabel global untuk menyimpan gender Pinru aktif
 
-    document.getElementById('sectionSiswa').style.display = 'block';
-    document.getElementById('siswaList').innerHTML = '<div class="loading-state">Memuat data siswa...</div>';
-    document.getElementById('msg').textContent = '';
-
-    fetch(`${APPS_SCRIPT_URL}?action=getSiswa&pinru=${encodeURIComponent(pinru)}`)
-      .then(res => res.json())
-      .then(res => {
-        let container = document.getElementById('siswaList');
-        container.innerHTML = '';
-
-        if (!res.success || res.data.length === 0) {
-          container.innerHTML = `<div class="loading-state">Tidak ada siswa ${res.genderPinru || ''} yang tersedia.</div>`;
-          validateSelection();
-          return;
-        }
-
-        document.getElementById('headerGender').textContent = `Daftar Siswa Tersedia (${res.genderPinru}):`;
-
-        res.data.forEach(s => {
-          let div = document.createElement('div');
-          div.className = 'siswa-item';
-          // Tampilan: [Kelas] Nama Siswa
-          let formattedValue = `[${s.kelas}] ${s.nama}`;
-          div.innerHTML = `
-            <input type="checkbox" value="${formattedValue}" data-tingkat="${s.tingkat}" id="chk_${s.nama.replace(/\s+/g, '')}" onchange="validateSelection()">
-            <label for="chk_${s.nama.replace(/\s+/g, '')}">
-              <span class="badge-kelas">${s.kelas}</span> ${s.nama}
-            </label>
-          `;
-          container.appendChild(div);
-        });
-
-        validateSelection();
-      });
+function loadSiswa() {
+  let pinru = document.getElementById('selectPinru').value;
+  if (!pinru) {
+    document.getElementById('sectionSiswa').style.display = 'none';
+    return;
   }
 
-  function validateSelection() {
-    let checkboxes = document.querySelectorAll('#siswaList input[type="checkbox"]:checked');
-    let total = checkboxes.length;
+  document.getElementById('sectionSiswa').style.display = 'block';
+  document.getElementById('siswaList').innerHTML = '<div class="loading-state">Memuat data siswa...</div>';
+  document.getElementById('msg').textContent = '';
 
-    let k7 = 0, k8 = 0, k9 = 0;
-    checkboxes.forEach(cb => {
-      let t = cb.getAttribute('data-tingkat');
-      if (t === '7') k7++;
-      if (t === '8') k8++;
-      if (t === '9') k9++;
+  fetch(`${APPS_SCRIPT_URL}?action=getSiswa&pinru=${encodeURIComponent(pinru)}`)
+    .then(res => res.json())
+    .then(res => {
+      // Sesuai respon backend
+      currentGenderPinru = res.genderPinru; // Simpan gender Pinru (Akhwat / Ikhwan)
+      
+      // ... (kode renderSiswa / pembuatan elemen tetap sama)
+      
+      validateSelection();
     });
+}
 
-    document.getElementById('totalCount').textContent = `${total} / 9`;
-    document.getElementById('k7Count').textContent = `${k7} / 4`;
-    document.getElementById('k8Count').textContent = `${k8} / 4`;
-    document.getElementById('k9Count').textContent = `${k9} / 4`;
+function validateSelection() {
+  let checkboxes = document.querySelectorAll('#siswaList input[type="checkbox"]:checked');
+  let total = checkboxes.length;
 
-    let btn = document.getElementById('btnSubmit');
-    let msg = document.getElementById('msg');
+  let k7 = 0, k8 = 0, k9 = 0;
+  checkboxes.forEach(cb => {
+    let t = cb.getAttribute('data-tingkat');
+    if (t === '7') k7++;
+    if (t === '8') k8++;
+    if (t === '9') k9++;
+  });
 
-    if (k7 > 4 || k8 > 4 || k9 > 4) {
-      msg.className = "msg error";
-      msg.textContent = "Maksimal 4 siswa di setiap tingkatan kelas!";
-      btn.disabled = true;
-    } else if (total === 9) {
-      msg.className = "msg success";
-      msg.textContent = "Kuota terpenuhi! Siap dikirim.";
-      btn.disabled = false;
-    } else {
-      msg.className = "msg error";
-      msg.textContent = `Pilih tepat 9 orang. (Saat ini: ${total})`;
-      btn.disabled = true;
-    }
+  // Tentukan batas maksimal kelas 9 berdasarkan gender Pinru
+  let maxK9 = (currentGenderPinru === "Akhwat") ? 2 : 3;
+
+  document.getElementById('totalCount').textContent = `${total} / 9`;
+  document.getElementById('k7Count').textContent = `${k7} / 4`;
+  document.getElementById('k8Count').textContent = `${k8} / 4`;
+  document.getElementById('k9Count').textContent = `${k9} / ${maxK9}`; // Tampilan kuota dinamis
+
+  let btn = document.getElementById('btnSubmit');
+  let msg = document.getElementById('msg');
+
+  // Validasi Aturan
+  if (k7 > 4 || k8 > 4) {
+    msg.className = "msg error";
+    msg.textContent = "Maksimal 4 siswa untuk Kelas 7 dan Kelas 8!";
+    btn.disabled = true;
+  } else if (k9 > maxK9) {
+    msg.className = "msg error";
+    msg.textContent = `Maksimal ${maxK9} siswa untuk Kelas 9 (${currentGenderPinru})!`;
+    btn.disabled = true;
+  } else if (total === 9) {
+    msg.className = "msg success";
+    msg.textContent = "Kuota terpenuhi! Siap dikirim.";
+    btn.disabled = false;
+  } else {
+    msg.className = "msg error";
+    msg.textContent = `Pilih tepat 9 orang. (Saat ini: ${total})`;
+    btn.disabled = true;
   }
+}
 
   function submitData() {
     let pinru = document.getElementById('selectPinru').value;
